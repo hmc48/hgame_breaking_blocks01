@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>p5.js ブロック崩し - 改良版</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.js"></script>
+    <style>
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #222; }
+        canvas { border: 2px solid #fff; }
+    </style>
+</head>
+<body>
+<script>
+// --- 変数定義 ---
+let gseq;   
+let px = 200, py = 420;
+let pw = 80; // ★ラケットの幅を40から80に変更 
+let ph = 20; 
+let bx, by, spdx, spdy;
+let bw = 7, bh = 7;     
+let blw = 78, blh = 30; 
+let blf = new Array(25); 
+let lastx, lasty;       
+let bexist = 0;         
+let score, mcnt;        
+
+function setup() {
+  createCanvas(400, 500);
+  noStroke();
+  colorMode(HSB, 100, 100, 100);
+  noCursor(); // ★マウスの矢印を非表示にする
+  gameInit(); 
+}
+
+function draw() {
+  background(0);
+  if (gseq == 0) {
+    gameTitle();
+  } else if (gseq == 1) {
+    gamePlay();
+  } else {
+    gameOver();
+  }
+}
+
+function gameInit() {
+  gseq = 0;   
+  bx = 100;   
+  by = 250;
+  spdx = 3;
+  spdy = 3;
+  for (let i = 0; i < 25; i++) {
+    blf[i] = 1; 
+  }
+  bexist = 0;
+  score = 0;
+  mcnt = 0;
+}
+
+function gameTitle() {
+  playerMove();
+  playerDisp();
+  blockDisp();
+  scoreDisp();
+  mcnt++;
+  if ((mcnt % 60) < 40) {
+    textSize(20);
+    fill(20, 100, 100);
+    textAlign(CENTER);
+    text("Click to start!", width/2, 360);
+  }
+}
+
+function gamePlay() {
+  playerMove();
+  playerDisp();
+  blockDisp();
+  ballMove();
+  ballDisp();
+  scoreDisp();
+}
+
+function gameOver() {
+  playerDisp();
+  blockDisp();
+  scoreDisp();
+  textSize(50);
+  fill(0, 100, 100);
+  textAlign(CENTER);
+  text("GAME OVER", width/2, 300);
+  mcnt++;
+  if ((mcnt % 60) < 40) {
+    textSize(20);
+    fill(20, 100, 100);
+    text("Click to retry!", width/2, 360);
+  }
+}
+
+function playerDisp() {
+  fill(0, 0, 100);
+  rect(px, py, pw, ph, 5); // ラケットを描画 [cite: 17]
+}
+
+function playerMove() {
+  // マウスのX座標をラケットの中心にする 
+  px = mouseX - pw/2; 
+  // 画面外にはみ出さないように制限 
+  if (px < 0) px = 0;
+  if ((px + pw) > width) {
+    px = width - pw; 
+  }
+}
+
+function ballDisp() {
+  fill(0, 0, 100);
+  rect(bx, by, bw, bh); 
+}
+
+function ballMove() {
+  lastx = bx;
+  lasty = by;
+  bx += spdx;
+  by += spdy;
+
+  if (by > height) {
+    gseq = 2; 
+  }
+  if (by < 0) {
+    spdy = -spdy; 
+  }
+  if (bx < 0 || bx + bw > width) {
+    spdx = -spdx; 
+  }
+
+  // プレイヤーとの当たり判定 [cite: 24]
+  if (bx + bw > px && bx < px + pw && by + bh > py && by < py + ph) {
+    spdy = -Math.abs(spdy);
+    if (bexist == 0) { 
+      for (let i = 0; i < 25; i++) blf[i] = 1;
+      score++; 
+    }
+  }
+}
+
+function blockDisp() {
+  let xx, yy;
+  bexist = 0;
+  for (let i = 0; i < 25; i++) {
+    if (blf[i] == 1) {
+      fill((i / 5) * 15, 100, 100);
+      xx = (i % 5) * (blw + 2);
+      yy = 50 + Math.floor(i / 5) * (blh + 2);
+      blockHitCheck(i, xx, yy);
+      if (blf[i] == 1) {
+        rect(xx, yy, blw, blh, 2);
+        bexist = 1; 
+      }
+    }
+  }
+}
+
+function blockHitCheck(ii, xx, yy) {
+  if (bx + bw > xx && bx < xx + blw && by + bh > yy && by < yy + blh) {
+    blf[ii] = 0;
+    score += 10; 
+    if (ii < 10) score += 10; 
+
+    if (lastx + bw <= xx || lastx >= xx + blw) {
+      spdx = -spdx;
+    } else {
+      spdy = -spdy;
+    }
+  }
+}
+
+function scoreDisp() {
+  textAlign(LEFT);
+  textSize(24);
+  fill(0, 0, 100);
+  text("score:" + score, 10, 25);
+}
+
+function mousePressed() {
+  if (gseq == 2) {
+    gameInit(); 
+  } else if (gseq == 0) {
+    gseq = 1; 
+    mcnt = 0;
+  }
+}
+</script>
+</body>
+</html>
